@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>My Points Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- PapaParse for CSV parsing -->
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <script>
+    // 1. Your published CSV URL from Google Sheets
+    const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRypavDptwqBBaPL1EuoF3wJegBP7YN_6oK80Pb0ZjzCiymXukUsbg7hsDqVYno81QjJ5TJSEHF-NFS/pub?gid=1529660010&single=true&output=csv";
+
+    // 2. Create the Leaflet map
+    const map = L.map('map').setView([37.7749, -122.4194], 10); // default center/zoom
+
+    // 3. Add a tile layer (you can switch to other providers if you want)
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // 4. Fetch and parse the CSV, then add points
+    Papa.parse(CSV_URL, {
+      download: true,
+      header: true,
+      complete: function(results) {
+        const data = results.data;
+        const markers = [];
+
+        data.forEach(row => {
+          const lat = parseFloat(row.lat || row.latitude);
+          const lng = parseFloat(row.lng || row.lon || row.longitude);
+
+          if (!isNaN(lat) && !isNaN(lng)) {
+            // Popup content: customize based on your column names
+            const name = row.name || 'Unnamed';
+            const description = row.description || '';
+
+            const popupHtml = `
+              <strong>${name}</strong><br/>
+              ${description}
+            `;
+
+            const marker = L.marker([lat, lng]).bindPopup(popupHtml);
+            marker.addTo(map);
+            markers.push(marker);
+          }
+        });
+
+        // Fit the map to all markers, if there are any
+        if (markers.length > 0) {
+          const group = L.featureGroup(markers);
+          map.fitBounds(group.getBounds().pad(0.2));
+        }
+      },
+      error: function(err) {
+        console.error("Error loading CSV:", err);
+      }
+    });
+  </script>
+</body>
+</html>
